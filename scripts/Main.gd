@@ -11,6 +11,10 @@ const KILL_DEPTH := -25.0
 var prompt_override := ""
 var prompt_override_until := -1.0
 var _hint_hidden := false
+## Последний использованный ввод: от него зависят подсказки на экране.
+var _using_gamepad := false
+var _hint_text_keyboard := ""
+const HINT_TEXT_GAMEPAD := "Стик: движение и обзор  A: прыжок, жми A ещё раз если залип на краю  Start: пауза"
 
 const PauseMenu := preload("res://scripts/PauseMenu.gd")
 const PS1FX := preload("res://scripts/PS1.gd")
@@ -22,6 +26,7 @@ const WindFX := preload("res://scripts/Wind.gd")
 const BirdsFX := preload("res://scripts/Birds.gd")
 
 func _ready() -> void:
+	_hint_text_keyboard = hint_label.text
 	$GoalPlatform/GoalTrigger.body_entered.connect(_on_goal_reached)
 	_show_temp_prompt("Доберитесь до самой верхней платформы. Не падайте!", 7.0)
 	_apply_ps1_font()
@@ -60,6 +65,23 @@ func _apply_ps1_font() -> void:
 	# $Music.play()
 	# ================================================================
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_set_using_gamepad(true)
+	elif event is InputEventJoypadMotion:
+		if absf((event as InputEventJoypadMotion).axis_value) > 0.5:
+			_set_using_gamepad(true)
+	elif event is InputEventKey or event is InputEventMouseMotion \
+			or event is InputEventMouseButton:
+		_set_using_gamepad(false)
+
+func _set_using_gamepad(value: bool) -> void:
+	if _using_gamepad == value:
+		return
+	_using_gamepad = value
+	if hint_label != null and not _hint_hidden:
+		hint_label.text = HINT_TEXT_GAMEPAD if value else _hint_text_keyboard
+
 func _physics_process(_delta: float) -> void:
 	_update_prompt()
 	_hide_hint_when_left_start()
@@ -83,7 +105,8 @@ func _update_prompt() -> void:
 	if prompt_override_until > 0.0 and now < prompt_override_until:
 		prompt_label.text = prompt_override
 	elif wall_jump.active:
-		prompt_label.text = "ПРОБЕЛ — прыжок от стены!"
+		prompt_label.text = "A — прыжок от стены!" if _using_gamepad \
+			else "ПРОБЕЛ — прыжок от стены!"
 	else:
 		prompt_label.text = ""
 

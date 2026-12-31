@@ -5,6 +5,9 @@ const ACCEL := 14.0
 const GRAVITY := 18.0
 const JUMP_VELOCITY := 10.5
 const MOUSE_SENSITIVITY := 0.0025
+## Скорость обзора правым стиком, радиан в секунду при полном отклонении.
+const JOY_LOOK_SPEED := 2.8
+const JOY_LOOK_DEADZONE := 0.15
 
 const TouchControls := preload("res://scripts/TouchControls.gd")
 
@@ -79,11 +82,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * sens)
 		pitch = clampf(pitch - event.relative.y * sens, deg_to_rad(-85.0), deg_to_rad(85.0))
 	# Зум колесом доступен только в режиме камеры (CameraMode.gd).
-	elif event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed("pause"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _process(delta: float) -> void:
+	# Обзор правым стиком геймпада. В паузе узел не обрабатывается,
+	# а при заморозке/сидении обзор отключён.
+	if frozen or sit_mode:
+		return
+	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down",
+		JOY_LOOK_DEADZONE)
+	if look == Vector2.ZERO:
+		return
+	var sens: float = JOY_LOOK_SPEED * delta / camera.zoom
+	rotate_y(-look.x * sens)
+	pitch = clampf(pitch - look.y * sens, deg_to_rad(-85.0), deg_to_rad(85.0))
 
 func _physics_process(delta: float) -> void:
 	if not sit_mode:

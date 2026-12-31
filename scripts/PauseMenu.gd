@@ -41,6 +41,17 @@ var _rig: Node3D
 var _pause_btn: Button
 var _game_ui: CanvasLayer
 
+# Навигация по меню геймпадом/клавиатурой: список кнопок и их стили,
+# чтобы подсвечивать выбранную кнопку без курсора мыши.
+var _menu_buttons: Array[Button] = []
+var _menu_normal_styles: Array[StyleBox] = []
+var _menu_selected_styles: Array[StyleBox] = []
+var _menu_base_fonts: Array[Color] = []
+var _menu_selected_fonts: Array[Color] = []
+var _menu_index := 0
+var _pad_menu_active := false
+var _menu_stick_ready := false
+
 var _paused := false
 var _settled := false
 var _menu_touch_index := -1
@@ -98,7 +109,7 @@ func _build_sit() -> void:
 	add_child(_wind)
 
 	_sit_hint = Label.new()
-	_sit_hint.text = "тап / Esc / пробел — встать"
+	_sit_hint.text = "тап / Esc / Start / A — встать"
 	_sit_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sit_hint.add_theme_font_override("font", _pixel_font())
 	_sit_hint.add_theme_font_size_override("font_size", 24)
@@ -192,11 +203,13 @@ func _build_sub_viewport() -> void:
 	sit_btn.focus_mode = Control.FOCUS_NONE
 	sit_btn.add_theme_font_override("font", _pixel_font())
 	sit_btn.add_theme_font_size_override("font_size", 32)
-	sit_btn.add_theme_color_override("font_color", Color(COL_MUT.r, COL_MUT.g, COL_MUT.b, 0.55))
+	var sit_font := Color(COL_MUT.r, COL_MUT.g, COL_MUT.b, 0.55)
+	sit_btn.add_theme_color_override("font_color", sit_font)
 	sit_btn.add_theme_color_override("font_hover_color", COL_FG)
 	sit_btn.add_theme_color_override("font_pressed_color", COL_FG)
 	sit_btn.pressed.connect(_sit)
 	vbox.add_child(sit_btn)
+	_register_menu_button(sit_btn, null, null, sit_font, COL_FG)
 
 func _pixel_font() -> Font:
 	if ResourceLoader.exists(FONT_PATH):
@@ -254,8 +267,9 @@ func _make_button(text: String, handler: Callable) -> Button:
 	b.add_theme_color_override("font_hover_color", COL_BG)
 	b.add_theme_color_override("font_pressed_color", COL_BG)
 
-	b.add_theme_stylebox_override("normal", _notch_stylebox(
-		Vector2i(96, 48), COL_CARD, Color(0, 0, 0, 0), 0, Vector4(12, 10, 12, 10)))
+	var normal := _notch_stylebox(
+		Vector2i(96, 48), COL_CARD, Color(0, 0, 0, 0), 0, Vector4(12, 10, 12, 10))
+	b.add_theme_stylebox_override("normal", normal)
 	var hover := _notch_stylebox(
 		Vector2i(96, 48), COL_ACC, Color(0, 0, 0, 0), 0, Vector4(12, 10, 12, 10))
 	b.add_theme_stylebox_override("hover", hover)
@@ -265,7 +279,56 @@ func _make_button(text: String, handler: Callable) -> Button:
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(handler)
+	_register_menu_button(b, normal, hover, COL_BG, COL_BG)
 	return b
+
+func _register_menu_button(b: Button, normal_style: StyleBox,
+		selected_style: StyleBox, base_font: Color, selected_font: Color) -> void:
+	_menu_buttons.append(b)
+	_menu_normal_styles.append(normal_style)
+	_menu_selected_styles.append(selected_style)
+	_menu_base_fonts.append(base_font)
+	_menu_selected_fonts.append(selected_font)
+
+## Подсветка выбранной кнопки: та же заливка, что при наведении мыши.
+func _refresh_menu_highlight() -> void:
+	for i in _menu_buttons.size():
+		var b: Button = _menu_buttons[i]
+		var selected := _pad_menu_active and i == _menu_index
+		if selected:
+			if _menu_selected_styles[i] != null:
+				b.add_theme_stylebox_override("normal", _menu_selected_styles[i])
+			b.add_theme_color_override("font_color", _menu_selected_fonts[i])
+		else:
+			if _menu_normal_styles[i] != null:
+				b.add_theme_stylebox_override("normal", _menu_normal_styles[i])
+			b.add_theme_color_override("font_color", _menu_base_fonts[i])
+
+func _clear_pad_highlight() -> void:
+	if not _pad_menu_active:
+		return
+	_pad_menu_active = false
+	_refresh_menu_highlight()
+
+func _menu_move(step: int) -> void:
+	if _menu_buttons.is_empty():
+		return
+	if not _pad_menu_active:
+		# Первое нажатие только показывает выбор на первой кнопке.
+		_pad_menu_active = true
+		_menu_index = 0
+	else:
+		_menu_index = wrapi(_menu_index + step, 0, _menu_buttons.size())
+	_refresh_menu_highlight()
+
+func _menu_confirm() -> void:
+	if _menu_buttons.is_empty():
+		return
+	if not _pad_menu_active:
+		_pad_menu_active = true
+		_menu_index = 0
+		_refresh_menu_highlight()
+	_menu_buttons[_menu_index].pressed.emit()
 
 func _build_menu_rig() -> void:
 	# Лист живёт прямо в мире как ребёнок камеры: мир за ним уходит
@@ -345,8 +408,9 @@ func _input(event: InputEvent) -> void:
 		var touch_index := (event as InputEventScreenTouch).index if is_touch else -1
 		var blocked := now < _sit_block_until \
 			or (touch_pressed and touch_index == _sit_block_index)
-		var want_up := event.is_action_pressed("ui_cancel") \
+		var want_up := event.is_action_pressed("pause") \
 			or event.is_action_pressed("jump") \
+			or _is_joy_button(event, JOY_BUTTON_B) \
 			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) \
 			or touch_pressed
 		if want_up and not blocked:
@@ -354,13 +418,16 @@ func _input(event: InputEvent) -> void:
 			_stand()
 		return
 	if not _paused:
-		if event.is_action_pressed("ui_cancel"):
+		if event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 			_open()
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_resume()
+		return
+	if _handle_menu_pad(event):
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		# Тач-нажатие -> клик мышью внутри меню (эмуляция мыши из тача
@@ -390,10 +457,69 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:
 		_forward_to_menu(event)
 
+func _left_stick_centered() -> bool:
+	for device in Input.get_connected_joypads():
+		if absf(Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)) >= 0.3:
+			return false
+	return true
+
+func _is_joy_button(event: InputEvent, button: int) -> bool:
+	return event is InputEventJoypadButton \
+		and (event as InputEventJoypadButton).pressed \
+		and (event as InputEventJoypadButton).button_index == button
+
+## Навигация по паузе геймпадом и клавишами: D-pad/стрелки/W-S — выбор,
+## левый стик — выбор с защитой от повтора, A/Enter/Пробел — нажать,
+## B — продолжить. Возвращает true, если событие обработано.
+func _handle_menu_pad(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if not jb.pressed:
+			return false
+		match jb.button_index:
+			JOY_BUTTON_DPAD_UP:
+				_menu_move(-1)
+			JOY_BUTTON_DPAD_DOWN:
+				_menu_move(1)
+			JOY_BUTTON_A:
+				_menu_confirm()
+			JOY_BUTTON_B:
+				_resume()
+			_:
+				return false
+		return true
+	if event is InputEventJoypadMotion:
+		var jm := event as InputEventJoypadMotion
+		if jm.axis != JOY_AXIS_LEFT_Y:
+			return false
+		var v := absf(jm.axis_value)
+		if v < 0.3:
+			_menu_stick_ready = true
+		elif _menu_stick_ready and v > 0.65:
+			_menu_stick_ready = false
+			_menu_move(1 if jm.axis_value > 0.0 else -1)
+		return true
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if not key.pressed or key.echo:
+			return false
+		match key.physical_keycode:
+			KEY_UP, KEY_W:
+				_menu_move(-1)
+			KEY_DOWN, KEY_S:
+				_menu_move(1)
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_menu_confirm()
+			_:
+				return false
+		return true
+	return false
+
 func _forward_to_menu(event: InputEvent) -> void:
 	var mouse_ev := event as InputEventMouse
 	if mouse_ev == null:
 		return
+	_clear_pad_highlight()
 	var pos := _menu_pos(mouse_ev.position)
 	var ev := mouse_ev.duplicate() as InputEventMouse
 	ev.position = pos
@@ -421,6 +547,12 @@ func _open() -> void:
 		return
 	_paused = true
 	_settled = false
+	_pad_menu_active = false
+	_menu_index = 0
+	# Если стик уже отклонён в момент паузы, ждём возврата в центр,
+	# чтобы случайное движение не перескакивало по меню.
+	_menu_stick_ready = _left_stick_centered()
+	_refresh_menu_highlight()
 	Engine.time_scale = 1.0
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -458,6 +590,8 @@ func _resume() -> void:
 	_paused = false
 	_settled = false
 	_menu_touch_index = -1
+	_pad_menu_active = false
+	_refresh_menu_highlight()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_pause_btn.visible = true
@@ -489,6 +623,8 @@ func _sit() -> void:
 	_sitting = true
 	_sitting_settled = false
 	_menu_touch_index = -1
+	_pad_menu_active = false
+	_refresh_menu_highlight()
 	# Хвост тапа по кнопке не должен сразу же поднять игрока.
 	_sit_block_until = Time.get_ticks_msec() / 1000.0 + 0.6
 	_sit_block_index = -1

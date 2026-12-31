@@ -1,0 +1,35 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/EditablePlatform.gd" id="1_script"]
+[ext_resource type="Material" path="res://resources/stone_material.tres" id="2_stone"]
+[ext_resource type="Material" path="res://resources/trim_material.tres" id="3_trim"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+resource_local_to_scene = true
+size = Vector3(32, 0.5, 40)
+
+[sub_resource type="BoxMesh" id="deck"]
+resource_local_to_scene = true
+material = ExtResource("2_stone")
+size = Vector3(32, 0.5, 40)
+
+[sub_resource type="BoxMesh" id="beam"]
+resource_local_to_scene = true
+material = ExtResource("3_trim")
+size = Vector3(31.2, 0.3, 39.2)
+
+[node name="BackPlatform" type="StaticBody3D"]
+script = ExtResource("1_script")
+size_x = 32.0
+size_z = 40.0
+deck_material = ExtResource("2_stone")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[node name="Deck" type="MeshInstance3D" parent="."]
+mesh = SubResource("deck")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
+mesh = SubResource("beam")

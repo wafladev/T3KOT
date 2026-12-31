@@ -6,15 +6,13 @@
 [ext_resource type="PackedScene" path="res://scenes/StartPlatform.tscn" id="4_start"]
 [ext_resource type="PackedScene" path="res://scenes/Platform.tscn" id="5_platform"]
 [ext_resource type="PackedScene" path="res://scenes/GoalPlatform.tscn" id="6_goal"]
-
-[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.55, 0.58, 0.62, 1)
-sky_horizon_color = Color(0.82, 0.82, 0.85, 1)
-ground_bottom_color = Color(0.45, 0.45, 0.5, 1)
-ground_horizon_color = Color(0.82, 0.82, 0.85, 1)
+[ext_resource type="PackedScene" path="res://scenes/BackPlatform.tscn" id="7_back"]
+[ext_resource type="Material" path="res://resources/cloud_sky_material.tres" id="8_sky"]
 
 [sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_mat")
+process_mode = 1
+radiance_size = 1
+sky_material = ExtResource("8_sky")
 
 [sub_resource type="Environment" id="env"]
 background_mode = 2
@@ -24,7 +22,7 @@ ambient_light_energy = 1.2
 fog_enabled = true
 fog_light_color = Color(0.8, 0.8, 0.85, 1)
 fog_density = 0.08
-fog_sky_affect = 0.9
+fog_sky_affect = 0.25
 
 [sub_resource type="BoxShape3D" id="goal_trigger"]
 size = Vector3(5, 6, 5)
@@ -53,6 +51,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.955, 6.802, -14.102)
 
 [node name="Platform04" parent="." unique_id=304906345 instance=ExtResource("5_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.138, 8.319, -17.221)
+
+[node name="BackPlatform" parent="." unique_id=1057220880 instance=ExtResource("7_back")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 23.5)
 
 [node name="Platform05" parent="." unique_id=1036267479 instance=ExtResource("5_platform")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.927, 10.062, -20.627)

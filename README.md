@@ -27,6 +27,9 @@ T3KOT is my first game: a first-person 3D platformer built from scratch in Godot
 ## Highlights
 
 - **PlayStation 1 look.** The game renders at half resolution with 4x4 Bayer dithering and 5-bit color quantization. Textures use nearest-neighbor filtering, and all text, including menus and credits, uses a pixel font without antialiasing.
+- **Procedural sky.** Clouds drift across the sky with a single sky-shader pass and one texture fetch per pixel, with no CPU work per frame.
+- **Gamepad support.** The whole game is playable on a controller: sticks move and look, A jumps, Start pauses, and the pause menu works with the stick, D-pad, A and B.
+- **A big stone platform behind spawn.** A flat 32 × 40 slab with a stone texture; its size and shape (box or cylinder) can be changed in the Inspector.
 - **Slow-motion wall jumps.** Touch a wall in mid-air and time slows down; press jump again in time to kick off it and recover from a bad jump. Double jump is intentionally not available.
 - **A living storm.** Rain follows you up the tower, chunky pixel droplets slide down the lens and slightly refract the scene, lightning flashes twice and reveals the tower before thunder arrives, wind gusts push you in mid-air, and puddles glint on the platforms.
 - **Expressive camera.** Walk bobbing, idle breathing, a springy dip on landing, body roll when strafing, and a wider field of view during fast falls.
@@ -36,7 +39,7 @@ T3KOT is my first game: a first-person 3D platformer built from scratch in Godot
 
 ## Download
 
-The latest release is **v1.3, The Storm Update**. Builds are available for Windows, Linux and Android.
+The latest release is **v1.4, Gamepad and Clouds Update**. Builds are available for Windows, Linux and Android.
 
 | Platform | File | How to run |
 |---|---|---|
@@ -44,18 +47,20 @@ The latest release is **v1.3, The Storm Update**. Builds are available for Windo
 | Linux (x86_64) | [T3KOT.x86_64](https://github.com/wafladev/T3KOT/releases/latest/download/T3KOT.x86_64) | Make it executable and run it:<br>`chmod +x T3KOT.x86_64`<br>`./T3KOT.x86_64` |
 | Android (arm64) | [T3KOT.apk](https://github.com/wafladev/T3KOT/releases/latest/download/T3KOT.apk) | Open the APK on the device. Allow installation from unknown sources if prompted. |
 
-**Upgrading from v1.0?** Uninstall the old version first, then install v1.3. The Android signing key changed in v1.2, so the new build does not update over v1.0.
+**Upgrading from an older version?** The Android signing key changed in v1.4, so the APK does not install over v1.3 or earlier: uninstall the old version and install v1.4 fresh (saves are not transferred).
 
 [All releases](https://github.com/wafladev/T3KOT/releases)
 
 ## Controls
 
-| Action | PC | Mobile |
-|---|---|---|
-| Move | W A S D or arrow keys | Left joystick |
-| Look around | Mouse | Swipe on the right half of the screen |
-| Jump / wall-jump | Space | Jump button |
-| Pause | Esc | Pause button |
+| Action | PC | Mobile | Gamepad |
+|---|---|---|---|
+| Move | W A S D or arrow keys | Left joystick | Left stick |
+| Look around | Mouse | Swipe on the right half of the screen | Right stick |
+| Jump / wall-jump | Space | Jump button | A (cross) |
+| Pause | Esc | Pause button | Start |
+
+In the pause menu: left stick or D-pad to choose an item, A to confirm, B or Start to resume. Any gamepad the system recognizes should work (XInput, DualShock/DualSense, Switch Pro, etc.).
 
 ## Run from source
 
@@ -69,6 +74,7 @@ Export presets for Windows, Linux and Android are included in `export_presets.cf
 
 | Version | Release | Highlights |
 |---|---|---|
+| [v1.4](https://github.com/wafladev/T3KOT/releases/tag/T3KOT_v1.4) | Gamepad and Clouds Update | Gamepad support, procedural moving clouds, a big flat stone platform behind spawn with editable shape, new logo app icon, Godot boot splash disabled |
 | [v1.3](https://github.com/wafladev/T3KOT/releases/tag/T3KOT_v1.3) | The Storm Update | PS1 rendering, rain and lens droplets, lightning and thunder, wind gusts, puddles |
 | [v1.2](https://github.com/wafladev/T3KOT/releases/tag/T3KOT_v1.2) | Pause Menu, Sounds and Livelier Camera | 3D pause menu, impact sounds, stronger camera animation, reworked wall jumps, mobile fixes |
 | [v1.0](https://github.com/wafladev/T3KOT/releases/tag/T3KOT_v1.0) | First Release | Initial Windows, Linux and Android builds |
